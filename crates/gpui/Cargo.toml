@@ -63,7 +63,9 @@ futures-concurrency.workspace = true
 gpui_macros.workspace = true
 gpui_shared_string.workspace = true
 http_client.workspace = true
-image.workspace = true
+# Strop trim: gpui's ImageFormat only decodes these raster formats (platform.rs);
+# default features drag in avif(ravif/rav1e ~AV1 encoder), exr, qoi, hdr, dds, tga.
+image = { version = "0.25.1", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp", "tiff", "ico", "pnm"] }
 inventory.workspace = true
 itertools.workspace = true
 log.workspace = true
