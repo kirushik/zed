@@ -56,7 +56,8 @@ accesskit_unix.workspace = true
 anyhow.workspace = true
 bytemuck = "1"
 collections.workspace = true
-image.workspace = true
+# Strop trim: see gpui/Cargo.toml — only the formats gpui's ImageFormat decodes.
+image = { version = "0.25.1", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp", "tiff", "ico", "pnm"] }
 futures.workspace = true
 gpui.workspace = true
 gpui_util.workspace = true
