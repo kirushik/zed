@@ -236,7 +236,37 @@ impl MetalRenderer {
         // memory usage by keeping render targets in on-chip tile memory instead of
         // allocating backing store in system memory.
         // https://developer.apple.com/documentation/metal/mtlgpufamily
-        let is_apple_gpu = device.supports_family(MTLGPUFamily::Apple1);
+        //
+        // This flag is ALSO load-bearing for text: it selects the glyph-atlas
+        // storage mode (Shared on Apple, Managed elsewhere — see MetalAtlas::new
+        // below). A Managed A8 atlas that fails to reach the GPU samples as zero,
+        // and because the monochrome-sprite shader does `color.a *= sample.a`,
+        // every glyph turns fully transparent while quads, underlines and
+        // selection rects (which never sample the atlas) keep painting — the
+        // "metrics & decorations fine, letters invisible" failure. We OR a
+        // device-name check onto the documented `supports_family` probe so a
+        // family-reporting regression on Apple Silicon can't silently drop us
+        // onto the Managed path (Intel/AMD names never start with "Apple", so
+        // discrete GPUs are unaffected).
+        let is_apple_gpu =
+            device.supports_family(MTLGPUFamily::Apple1) || device.name().starts_with("Apple");
+
+        // One-shot renderer fingerprint (Strop-local diagnostic, NOT for
+        // upstream). When a user reports "no text on macOS" this single line
+        // pins down the GPU and which atlas storage path we took — the one
+        // datapoint that turns a guess into a diagnosis. `eprintln!` rather than
+        // `log::` on purpose: the host app installs no logger, so a log record
+        // would vanish; stderr is captured when the .app is launched from a
+        // terminal. Runs once per window, so it is not spammy.
+        eprintln!(
+            "gpui_macos MetalRenderer: device={:?} unified_memory={} apple_gpu={} \
+             glyph_atlas_storage={} opaque={}",
+            device.name(),
+            is_unified_memory,
+            is_apple_gpu,
+            if is_apple_gpu { "Shared" } else { "Managed" },
+            opaque,
+        );
 
         let unit_vertices = [
             to_float2_bits(point(0., 0.)),
