@@ -17,7 +17,7 @@ categories = ["gui"]
 workspace = true
 
 [features]
-default = ["font-kit", "wayland", "x11", "windows-manifest"]
+default = ["font-kit", "svg-text", "wayland", "x11", "windows-manifest"]
 test-support = [
     "leak-detection",
     "collections/test-support",
@@ -41,6 +41,12 @@ screen-capture = [
 windows-manifest = ["dep:embed-resource"]
 input-latency-histogram = ["dep:hdrhistogram"]
 profiler = []
+svg-text = [
+    "dep:ttf-parser",
+    "resvg/memmap-fonts",
+    "resvg/system-fonts",
+    "resvg/text",
+]
 
 [lib]
 path = "src/gpui.rs"
@@ -83,7 +89,7 @@ refineable.workspace = true
 scheduler.workspace = true
 resvg.workspace = true
 usvg.workspace = true
-ttf-parser = "0.25"
+ttf-parser = { version = "0.25", optional = true }
 util_macros.workspace = true
 schemars.workspace = true
 seahash = "4.1"
