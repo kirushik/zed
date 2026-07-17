@@ -476,6 +476,15 @@ impl LineWrapper {
         // `2^3`, `a~b`, `a=1`, `Self::new`, etc. Trailing punctuation like `,`, `.`, `:`, `;`
         // is included so it stays attached to the preceding word when wrapping.
         matches!(c, '-' | '_' | '.' | '\'' | '’' | '‘' | '$' | '%' | '@' | '#' | '^' | '~' | ',' | '=' | ':' | ';') ||
+        // Sentence-final and paired punctuation (strop): `?`/`!`/`…` bind to the
+        // word before them exactly like `,`/`.` above — no line may open with
+        // them (English and Russian typography agree). Closing quotes and
+        // brackets glue leftward the same way; OPENING quotes/brackets rely on
+        // the same word-char rule from the other side — a break is allowed
+        // before them (space boundary) but never after, so `«слово` and
+        // `(word` travel as one unit. `“` serves both roles (English opener,
+        // Russian‑alt `„…“` closer) and both are covered by symmetry.
+        matches!(c, '?' | '!' | '…' | '«' | '»' | '“' | '”' | '„' | '(' | ')' | '[' | ']' | '{' | '}') ||
         // `⋯` character is special used in Zed, to keep this at the end of the line.
         matches!(c, '⋯') ||
 
@@ -1153,6 +1162,17 @@ mod tests {
         assert_word("won’t");
         assert_word("‘twas");
 
+        // Sentence-final + paired punctuation (strop): no line opens with
+        // these, so they ride their word (see is_word_char's prose note).
+        assert_word("really?");
+        assert_word("Стой!");
+        assert_word("итак…");
+        assert_word("«мысль»");
+        assert_word("„мысль“");
+        assert_word("“quote”");
+        assert_word("(aside)");
+        assert_word("[note]");
+
         // Space
         assert_not_word("foo bar");
 
@@ -1161,7 +1181,9 @@ mod tests {
         assert_not_word("zed-industries/zed");
         assert_not_word("zed-industries\\zed");
         assert_not_word("a=1&b=2");
-        assert_not_word("foo?b=2");
+        // `?` glues since the prose patch: a query string no longer offers a
+        // wrap point at `?` (the `/`-breaks in a URL's path remain).
+        assert_word("foo?b=2");
 
         // Latin-1 Supplement
         assert_word("ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏ");
